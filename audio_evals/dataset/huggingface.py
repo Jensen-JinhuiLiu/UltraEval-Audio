@@ -1,5 +1,6 @@
 import logging
 import os
+import tempfile
 from typing import Dict, List, Optional
 
 import soundfile as sf
@@ -28,7 +29,16 @@ def save_audio_to_local(ds: Dataset, save_path: str):
         d = os.path.dirname(output_path)
         os.makedirs(d, exist_ok=True)
         if not os.path.exists(output_path):
-            sf.write(output_path, audio_array, example["audio"]["sampling_rate"])
+            # Multiple evaluation processes may materialize the same benchmark into a shared
+            # raw-data directory. Publish each WAV atomically to avoid partial-file reads.
+            fd, temp_path = tempfile.mkstemp(prefix=f".{index}.", suffix=".wav", dir=d)
+            os.close(fd)
+            try:
+                sf.write(temp_path, audio_array, example["audio"]["sampling_rate"])
+                os.replace(temp_path, output_path)
+            finally:
+                if os.path.exists(temp_path):
+                    os.unlink(temp_path)
         return example
 
     ds = ds.map(save_audio, with_indices=True, load_from_cache_file=False)
@@ -58,11 +68,15 @@ def load_audio_hf_dataset(name, subset=None, split="", local_path="", col_aliase
         ds = ds.rename_column(k, v)
 
     def conv2ds(ds):
-        save_path = f"raw/{name}/"
+        # Preserve raw/<dataset>/ by default, but let S2S runners use a larger shared filesystem.
+        raw_root = os.path.expandvars(os.path.expanduser(
+            os.environ.get("ULTRAEVAL_RAW_DATA_ROOT", "raw")
+        ))
+        save_path = os.path.join(raw_root, name)
         if subset:
-            save_path += f"{subset}/"
+            save_path = os.path.join(save_path, subset)
         if split:
-            save_path += f"{split}/"
+            save_path = os.path.join(save_path, split)
 
         os.makedirs(save_path, exist_ok=True)
         return list(save_audio_to_local(ds, save_path))
