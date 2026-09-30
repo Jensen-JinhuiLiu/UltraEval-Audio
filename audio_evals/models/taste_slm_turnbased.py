@@ -21,7 +21,7 @@ from audio_evals.base import PromptStruct
 from audio_evals.models.model import OfflineModel
 
 logger = logging.getLogger(__name__)
-ADAPTER_VERSION = "uea_taste_slm_turnbased_adapter_v3"
+ADAPTER_VERSION = "uea_taste_slm_turnbased_adapter_v4_cached_user_events"
 _BUILD_LOCK = threading.Lock()
 
 
@@ -66,6 +66,9 @@ class TurnBasedTasteSLM(OfflineModel):
         self._lock = threading.Lock()
         self._last_generation = None
         self._last_result = None
+        self._user_events_path = os.path.expandvars(os.environ.get("TASTE_USER_EVENTS_JSONL", "").strip())
+        self._user_events_dataset = os.environ.get("TASTE_USER_EVENTS_DATASET", "").strip()
+        self._user_events = None
 
     def _build(self):
         if self._models is not None:
@@ -110,9 +113,56 @@ class TurnBasedTasteSLM(OfflineModel):
         return {"adapter_version": ADAPTER_VERSION, "config_path": self.config_path,
                 "effective_config": self._cfg}
 
+    def _load_user_events(self):
+        if self._user_events is not None:
+            return self._user_events
+        if not self._user_events_path:
+            self._user_events = {}
+            return self._user_events
+        if not os.path.isfile(self._user_events_path):
+            raise FileNotFoundError(f"TASTE_USER_EVENTS_JSONL does not exist: {self._user_events_path}")
+        if not self._user_events_dataset:
+            raise ValueError("TASTE_USER_EVENTS_DATASET must match the benchmark alias when a cache is used")
+        events = {}
+        with open(self._user_events_path, encoding="utf-8") as handle:
+            for line_no, line in enumerate(handle, 1):
+                if not line.strip():
+                    continue
+                row = json.loads(line)
+                try:
+                    sample_id = int(row["id"])
+                except (KeyError, TypeError, ValueError) as exc:
+                    raise ValueError(f"invalid event id at {self._user_events_path}:{line_no}") from exc
+                if sample_id in events:
+                    raise ValueError(f"duplicate event id {sample_id} at {self._user_events_path}:{line_no}")
+                if row.get("dataset_alias") != self._user_events_dataset:
+                    raise ValueError(
+                        f"event dataset mismatch at line {line_no}: "
+                        f"{row.get('dataset_alias')!r} != {self._user_events_dataset!r}")
+                if not isinstance(row.get("asr_text"), str) or not row["asr_text"].strip():
+                    raise ValueError(f"empty asr_text for event {sample_id} at line {line_no}")
+                events[sample_id] = row
+        if not events:
+            raise ValueError(f"no user events loaded from {self._user_events_path}")
+        ids = sorted(events)
+        if ids != list(range(len(ids))):
+            raise ValueError("cached event ids must be contiguous benchmark row indices starting at zero")
+        self._user_events = events
+        logger.info("Loaded %d precomputed Whisper/TASTE events from %s (%s)",
+                    len(events), self._user_events_path, self._user_events_dataset)
+        return events
+
     def _inference(self, prompt: PromptStruct, **kwargs) -> str:
         audio_path = _audio_path_from_prompt(prompt)
         sample_id = os.path.splitext(os.path.basename(audio_path))[0]
+        event_row = None
+        if self._user_events_path:
+            try:
+                event_row = self._load_user_events()[int(sample_id)]
+            except (ValueError, KeyError) as exc:
+                raise ValueError(
+                    f"no precomputed user event for audio sample {sample_id!r} "
+                    f"in {self._user_events_path}") from exc
         with self._lock:
             models = self._build()
             cfg, torch = self._cfg, self._torch
@@ -151,6 +201,7 @@ class TurnBasedTasteSLM(OfflineModel):
                         gap_seconds=float(cfg.get("dialogue_gap_seconds", 0.5)),
                         output_sample_rate=int(cfg.get("output_sample_rate", 24000)),
                         skip_audio=not synthesize_audio,
+                        user_event_override=event_row,
                     )
                     with open(os.path.join(run_dir, "generation.json"), encoding="utf-8") as handle:
                         generated = json.load(handle)
@@ -189,6 +240,8 @@ class TurnBasedTasteSLM(OfflineModel):
             },
             "audio_meta": result["input"],
             "ctc_transcript": result["ctc_text"],
+            "asr_transcript": result.get("asr_text", ""),
+            "input_text_source": result.get("input_text_source", "taste_s_ctc"),
             "ctc_num_tokens": result["n_input_text_tokens"],
             "tokenizer_windowing": tokens.get("windowing"),
             "elapsed_sec": round(time.perf_counter() - started, 4),
