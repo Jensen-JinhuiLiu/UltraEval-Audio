@@ -1,0 +1,5 @@
+# Native S2T profile. Runtime paths are supplied by the turn-based launcher.
+taste-slm-turnbased-0p8b-parakeet-tdt-v2:
+  class: audio_evals.models.taste_slm_turnbased.TurnBasedTasteSLM
+  args:
+    config_path: ${TURNBASED_EVAL_DIR}/configs/tastes_turnbased_4b_eob_w1_protected_spokenqa.yaml

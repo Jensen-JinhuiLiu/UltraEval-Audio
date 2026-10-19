@@ -1,0 +1,5 @@
+# Paired S2S/S2T profile. It generates once and replays the same answer for native S2T scoring.
+taste-slm-turnbased-0p8b-parakeet-tdt-v2-s2s:
+  class: audio_evals.models.taste_slm_turnbased.TurnBasedTasteSLM
+  args:
+    config_path: ${TURNBASED_EVAL_DIR}/configs/tastes_turnbased_4b_eob_w1_protected_spokenqa_s2s.yaml
