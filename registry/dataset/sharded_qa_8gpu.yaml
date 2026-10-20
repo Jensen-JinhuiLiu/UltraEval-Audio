@@ -1,0 +1,242 @@
+# Eight-way strided views for serial benchmark evaluation: all eight GPUs work
+# on one benchmark, then the next benchmark begins after its eight shards finish.
+
+llama-questions-s2t-sh0of8:
+  class: audio_evals.dataset.sharded_hf.ShardedHuggingface
+  args:
+    default_task: loose-aqa
+    name: TwinkStart/llama-questions
+    ref_col: Answer
+    split: test
+    shard_id: 0
+    num_shards: 8
+
+llama-questions-s2t-sh1of8:
+  class: audio_evals.dataset.sharded_hf.ShardedHuggingface
+  args:
+    default_task: loose-aqa
+    name: TwinkStart/llama-questions
+    ref_col: Answer
+    split: test
+    shard_id: 1
+    num_shards: 8
+
+llama-questions-s2t-sh2of8:
+  class: audio_evals.dataset.sharded_hf.ShardedHuggingface
+  args:
+    default_task: loose-aqa
+    name: TwinkStart/llama-questions
+    ref_col: Answer
+    split: test
+    shard_id: 2
+    num_shards: 8
+
+llama-questions-s2t-sh3of8:
+  class: audio_evals.dataset.sharded_hf.ShardedHuggingface
+  args:
+    default_task: loose-aqa
+    name: TwinkStart/llama-questions
+    ref_col: Answer
+    split: test
+    shard_id: 3
+    num_shards: 8
+
+llama-questions-s2t-sh4of8:
+  class: audio_evals.dataset.sharded_hf.ShardedHuggingface
+  args:
+    default_task: loose-aqa
+    name: TwinkStart/llama-questions
+    ref_col: Answer
+    split: test
+    shard_id: 4
+    num_shards: 8
+
+llama-questions-s2t-sh5of8:
+  class: audio_evals.dataset.sharded_hf.ShardedHuggingface
+  args:
+    default_task: loose-aqa
+    name: TwinkStart/llama-questions
+    ref_col: Answer
+    split: test
+    shard_id: 5
+    num_shards: 8
+
+llama-questions-s2t-sh6of8:
+  class: audio_evals.dataset.sharded_hf.ShardedHuggingface
+  args:
+    default_task: loose-aqa
+    name: TwinkStart/llama-questions
+    ref_col: Answer
+    split: test
+    shard_id: 6
+    num_shards: 8
+
+llama-questions-s2t-sh7of8:
+  class: audio_evals.dataset.sharded_hf.ShardedHuggingface
+  args:
+    default_task: loose-aqa
+    name: TwinkStart/llama-questions
+    ref_col: Answer
+    split: test
+    shard_id: 7
+    num_shards: 8
+
+speech-triviaqa-s2t-sh0of8:
+  class: audio_evals.dataset.sharded_hf.ShardedHuggingface
+  args:
+    default_task: loose-aqa
+    name: TwinkStart/speech-triavia-qa
+    ref_col: answer
+    split: test
+    shard_id: 0
+    num_shards: 8
+
+speech-triviaqa-s2t-sh1of8:
+  class: audio_evals.dataset.sharded_hf.ShardedHuggingface
+  args:
+    default_task: loose-aqa
+    name: TwinkStart/speech-triavia-qa
+    ref_col: answer
+    split: test
+    shard_id: 1
+    num_shards: 8
+
+speech-triviaqa-s2t-sh2of8:
+  class: audio_evals.dataset.sharded_hf.ShardedHuggingface
+  args:
+    default_task: loose-aqa
+    name: TwinkStart/speech-triavia-qa
+    ref_col: answer
+    split: test
+    shard_id: 2
+    num_shards: 8
+
+speech-triviaqa-s2t-sh3of8:
+  class: audio_evals.dataset.sharded_hf.ShardedHuggingface
+  args:
+    default_task: loose-aqa
+    name: TwinkStart/speech-triavia-qa
+    ref_col: answer
+    split: test
+    shard_id: 3
+    num_shards: 8
+
+speech-triviaqa-s2t-sh4of8:
+  class: audio_evals.dataset.sharded_hf.ShardedHuggingface
+  args:
+    default_task: loose-aqa
+    name: TwinkStart/speech-triavia-qa
+    ref_col: answer
+    split: test
+    shard_id: 4
+    num_shards: 8
+
+speech-triviaqa-s2t-sh5of8:
+  class: audio_evals.dataset.sharded_hf.ShardedHuggingface
+  args:
+    default_task: loose-aqa
+    name: TwinkStart/speech-triavia-qa
+    ref_col: answer
+    split: test
+    shard_id: 5
+    num_shards: 8
+
+speech-triviaqa-s2t-sh6of8:
+  class: audio_evals.dataset.sharded_hf.ShardedHuggingface
+  args:
+    default_task: loose-aqa
+    name: TwinkStart/speech-triavia-qa
+    ref_col: answer
+    split: test
+    shard_id: 6
+    num_shards: 8
+
+speech-triviaqa-s2t-sh7of8:
+  class: audio_evals.dataset.sharded_hf.ShardedHuggingface
+  args:
+    default_task: loose-aqa
+    name: TwinkStart/speech-triavia-qa
+    ref_col: answer
+    split: test
+    shard_id: 7
+    num_shards: 8
+
+speech-web-questions-s2t-sh0of8:
+  class: audio_evals.dataset.sharded_hf.ShardedHuggingface
+  args:
+    default_task: loose-aqa
+    name: TwinkStart/speech-web-questions
+    ref_col: answers
+    split: test
+    shard_id: 0
+    num_shards: 8
+
+speech-web-questions-s2t-sh1of8:
+  class: audio_evals.dataset.sharded_hf.ShardedHuggingface
+  args:
+    default_task: loose-aqa
+    name: TwinkStart/speech-web-questions
+    ref_col: answers
+    split: test
+    shard_id: 1
+    num_shards: 8
+
+speech-web-questions-s2t-sh2of8:
+  class: audio_evals.dataset.sharded_hf.ShardedHuggingface
+  args:
+    default_task: loose-aqa
+    name: TwinkStart/speech-web-questions
+    ref_col: answers
+    split: test
+    shard_id: 2
+    num_shards: 8
+
+speech-web-questions-s2t-sh3of8:
+  class: audio_evals.dataset.sharded_hf.ShardedHuggingface
+  args:
+    default_task: loose-aqa
+    name: TwinkStart/speech-web-questions
+    ref_col: answers
+    split: test
+    shard_id: 3
+    num_shards: 8
+
+speech-web-questions-s2t-sh4of8:
+  class: audio_evals.dataset.sharded_hf.ShardedHuggingface
+  args:
+    default_task: loose-aqa
+    name: TwinkStart/speech-web-questions
+    ref_col: answers
+    split: test
+    shard_id: 4
+    num_shards: 8
+
+speech-web-questions-s2t-sh5of8:
+  class: audio_evals.dataset.sharded_hf.ShardedHuggingface
+  args:
+    default_task: loose-aqa
+    name: TwinkStart/speech-web-questions
+    ref_col: answers
+    split: test
+    shard_id: 5
+    num_shards: 8
+
+speech-web-questions-s2t-sh6of8:
+  class: audio_evals.dataset.sharded_hf.ShardedHuggingface
+  args:
+    default_task: loose-aqa
+    name: TwinkStart/speech-web-questions
+    ref_col: answers
+    split: test
+    shard_id: 6
+    num_shards: 8
+
+speech-web-questions-s2t-sh7of8:
+  class: audio_evals.dataset.sharded_hf.ShardedHuggingface
+  args:
+    default_task: loose-aqa
+    name: TwinkStart/speech-web-questions
+    ref_col: answers
+    split: test
+    shard_id: 7
+    num_shards: 8
