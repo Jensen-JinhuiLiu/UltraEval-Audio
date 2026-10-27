@@ -31,7 +31,7 @@ class QwenTemplateTasteSLM(OfflineModel):
         self.config_path = os.path.abspath(os.path.expandvars(config_path))
         self.gpu_id = gpu_id
         self.overrides = overrides
-        self._models = self._cfg = self._events = None
+        self._models = self._cfg = self._events = self._events_by_audio = None
         self._lock = threading.Lock()
 
     def _build(self):
@@ -65,7 +65,7 @@ class QwenTemplateTasteSLM(OfflineModel):
             alias = os.environ.get("TASTE_USER_EVENTS_DATASET", "")
             if not event_path or not alias:
                 raise ValueError("set TASTE_USER_EVENTS_JSONL and TASTE_USER_EVENTS_DATASET")
-            events = {}
+            events, events_by_audio = {}, {}
             for line_no, line in enumerate(open(event_path, encoding="utf-8"), 1):
                 if not line.strip():
                     continue
@@ -73,22 +73,34 @@ class QwenTemplateTasteSLM(OfflineModel):
                 if row.get("dataset_alias") != alias:
                     raise ValueError(f"event alias mismatch at line {line_no}")
                 events[int(row["id"])] = row
+                audio_name = row.get("audio_filename")
+                if audio_name:
+                    audio_name = os.path.basename(str(audio_name))
+                    if audio_name in events_by_audio:
+                        raise ValueError(f"duplicate event audio filename {audio_name!r}")
+                    events_by_audio[audio_name] = row
             if not events:
                 raise ValueError("no user events loaded")
-            self._cfg, self._events = cfg, events
+            self._cfg, self._events, self._events_by_audio = cfg, events, events_by_audio
 
     def _inference(self, prompt: PromptStruct, **kwargs: Any) -> str:
-        sample_id = int(os.path.splitext(os.path.basename(_audio_path(prompt)))[0])
+        audio_name = os.path.basename(_audio_path(prompt))
         with self._lock:
             self._build()
-            if sample_id not in self._events:
-                raise ValueError(f"no cached user event for benchmark row {sample_id}")
+            event = self._events_by_audio.get(audio_name)
+            if event is None:
+                try:
+                    event = self._events[int(os.path.splitext(audio_name)[0])]
+                except (ValueError, KeyError) as exc:
+                    raise ValueError(f"no cached user event for benchmark audio {audio_name!r}") from exc
+            sample_id = int(event["id"])
             from turnbased_eval.qwen_template_eval import generate
             started = time.perf_counter()
-            out = generate(self._models, self._events[sample_id],
+            out = generate(self._models, event,
                            input_mode=self._cfg.get("input_mode", "asr_taste"),
                            max_new_tokens=int(self._cfg.get("max_new_tokens", 128)))
         return json.dumps({"text": out["text"], "status": "ok", "sample_id": sample_id,
                            "adapter_version": ADAPTER_VERSION, "finish_reason": out["finish_reason"],
                            "input_mode": out["input_mode"], "prompt_length": out["prompt_length"],
-                           "elapsed_sec": round(time.perf_counter() - started, 4)}, ensure_ascii=False)
+                           "elapsed_sec": round(time.perf_counter() - started, 4),
+                           "audio_filename": event.get("audio_filename", audio_name)}, ensure_ascii=False)

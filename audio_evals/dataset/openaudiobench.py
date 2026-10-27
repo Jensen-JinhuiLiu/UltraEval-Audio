@@ -1,0 +1,30 @@
+"""Local OpenAudioBench QA CSVs for the audio-only loose-AQA pipeline."""
+from __future__ import annotations
+import csv
+import os
+from pathlib import Path
+from audio_evals.dataset.dataset import Dataset
+
+def _trivia_answers(row):
+    values = [row.get("answer_normalized_value", "")]
+    values.extend(row.get("answer_normalized_aliases", "").split(","))
+    return list(dict.fromkeys(value.strip() for value in values if value.strip()))
+
+_SPECS = {"llama_questions": ("Questions", lambda row: [row["Answer"]]), "trivia_qa": ("question", _trivia_answers), "web_questions": ("question", lambda row: [row["answers"]])}
+
+class OpenAudioBenchQA(Dataset):
+    def __init__(self, root, subset, default_task="loose-aqa", ref_col="Answer", col_aliases=None):
+        super().__init__(default_task, ref_col, col_aliases)
+        if subset not in _SPECS: raise ValueError(f"unknown OAB subset {subset!r}; expected one of {sorted(_SPECS)}")
+        self.root = Path(os.path.expanduser(os.path.expandvars(root))).resolve(); self.subset = subset
+    def load(self, limit=0):
+        question_col, answers = _SPECS[self.subset]; directory = self.root / "eval_datas" / self.subset; csv_path = directory / f"{self.subset}.csv"
+        if not csv_path.is_file(): raise FileNotFoundError(f"missing OAB CSV: {csv_path}")
+        rows = []
+        with csv_path.open(encoding="utf-8", newline="") as handle:
+            for index, row in enumerate(csv.DictReader(handle)):
+                audio_name = row["audio_filename"]; wav = directory / "audios" / audio_name
+                if not wav.is_file(): raise FileNotFoundError(f"OAB {self.subset} row {index}: missing {wav}")
+                rows.append({"WavPath": str(wav), "Answer": answers(row), "QuestionText": row[question_col], "audio_filename": audio_name, "oab_subset": self.subset, "oab_row_id": index})
+                if limit and len(rows) >= limit: break
+        return rows

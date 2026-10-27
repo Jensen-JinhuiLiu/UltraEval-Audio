@@ -1,0 +1,9 @@
+oab-llama-questions-s2t:
+  class: audio_evals.dataset.openaudiobench.OpenAudioBenchQA
+  args: {root: ${OAB_ROOT}, subset: llama_questions, default_task: loose-aqa, ref_col: Answer}
+oab-triviaqa-s2t:
+  class: audio_evals.dataset.openaudiobench.OpenAudioBenchQA
+  args: {root: ${OAB_ROOT}, subset: trivia_qa, default_task: loose-aqa, ref_col: Answer}
+oab-web-questions-s2t:
+  class: audio_evals.dataset.openaudiobench.OpenAudioBenchQA
+  args: {root: ${OAB_ROOT}, subset: web_questions, default_task: loose-aqa, ref_col: Answer}
