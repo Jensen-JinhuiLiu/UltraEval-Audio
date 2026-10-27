@@ -1,0 +1,4 @@
+taste-slm-qwen-template:
+  class: audio_evals.models.taste_slm_qwen_template.QwenTemplateTasteSLM
+  args:
+    config_path: ${TURNBASED_EVAL_DIR}/configs/qwen_template_spokenqa.yaml
