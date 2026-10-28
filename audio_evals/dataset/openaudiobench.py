@@ -10,7 +10,14 @@ def _trivia_answers(row):
     values.extend(row.get("answer_normalized_aliases", "").split(","))
     return list(dict.fromkeys(value.strip() for value in values if value.strip()))
 
-_SPECS = {"llama_questions": ("Questions", lambda row: [row["Answer"]]), "trivia_qa": ("question", _trivia_answers), "web_questions": ("question", lambda row: [row["answers"]])}
+def _web_answers(row):
+    """Parse OAB's semicolon-encoded WebQuestions reference list."""
+    return list(dict.fromkeys(
+        value.strip() for value in row.get("answers", "").split(";") if value.strip()
+    ))
+
+
+_SPECS = {"llama_questions": ("Questions", lambda row: [row["Answer"]]), "trivia_qa": ("question", _trivia_answers), "web_questions": ("question", _web_answers)}
 
 class OpenAudioBenchQA(Dataset):
     def __init__(self, root, subset, default_task="loose-aqa", ref_col="Answer", col_aliases=None):
