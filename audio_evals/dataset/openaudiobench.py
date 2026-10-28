@@ -73,3 +73,22 @@ class ShardedOpenAudioBenchQA(OpenAudioBenchQA):
                 if limit and len(rows) >= limit:
                     break
         return rows
+
+class RuntimeShardedOpenAudioBenchQA(ShardedOpenAudioBenchQA):
+    """OAB shard selected at launch time for arbitrary-size process groups."""
+
+    def __init__(self, root, subset, default_task="loose-aqa", ref_col="Answer", col_aliases=None):
+        try:
+            shard_id = int(os.environ["OAB_SHARD_ID"])
+            num_shards = int(os.environ["OAB_NUM_SHARDS"])
+        except (KeyError, ValueError) as exc:
+            raise ValueError("set integer OAB_SHARD_ID and OAB_NUM_SHARDS") from exc
+        super().__init__(
+            root=root,
+            subset=subset,
+            default_task=default_task,
+            ref_col=ref_col,
+            col_aliases=col_aliases,
+            shard_id=shard_id,
+            num_shards=num_shards,
+        )

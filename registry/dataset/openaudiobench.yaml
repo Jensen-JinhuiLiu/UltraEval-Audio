@@ -7,3 +7,15 @@ oab-triviaqa-s2t:
 oab-web-questions-s2t:
   class: audio_evals.dataset.openaudiobench.OpenAudioBenchQA
   args: {root: "${OAB_ROOT}", subset: web_questions, default_task: loose-aqa, ref_col: Answer}
+
+# Runtime-sharded aliases support arbitrary process counts without duplicating
+# the OAB CSV or maintaining one registry entry per shard count.
+oab-llama-questions-s2t-runtime-sharded:
+  class: audio_evals.dataset.openaudiobench.RuntimeShardedOpenAudioBenchQA
+  args: {root: "${OAB_ROOT}", subset: llama_questions, default_task: loose-aqa, ref_col: Answer}
+oab-triviaqa-s2t-runtime-sharded:
+  class: audio_evals.dataset.openaudiobench.RuntimeShardedOpenAudioBenchQA
+  args: {root: "${OAB_ROOT}", subset: trivia_qa, default_task: loose-aqa, ref_col: Answer}
+oab-web-questions-s2t-runtime-sharded:
+  class: audio_evals.dataset.openaudiobench.RuntimeShardedOpenAudioBenchQA
+  args: {root: "${OAB_ROOT}", subset: web_questions, default_task: loose-aqa, ref_col: Answer}
