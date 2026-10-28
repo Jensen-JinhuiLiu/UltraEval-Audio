@@ -28,3 +28,41 @@ class OpenAudioBenchQA(Dataset):
                 rows.append({"WavPath": str(wav), "Answer": answers(row), "QuestionText": row[question_col], "audio_filename": audio_name, "oab_subset": self.subset, "oab_row_id": index})
                 if limit and len(rows) >= limit: break
         return rows
+
+class ShardedOpenAudioBenchQA(OpenAudioBenchQA):
+    """A deterministic, early shard view over one local OpenAudioBench subset.
+
+    ``oab_row_id`` remains the original CSV row index so the result merger can
+    prove complete, disjoint benchmark coverage across processes.
+    """
+
+    def __init__(self, shard_id: int, num_shards: int, **kwargs):
+        super().__init__(**kwargs)
+        if num_shards < 1:
+            raise ValueError(f"num_shards must be >= 1, got {num_shards}")
+        if not 0 <= shard_id < num_shards:
+            raise ValueError(f"shard_id {shard_id} out of range for {num_shards} shards")
+        self.shard_id = int(shard_id)
+        self.num_shards = int(num_shards)
+
+    def load(self, limit=0):
+        question_col, answers = _SPECS[self.subset]
+        directory = self.root / "eval_datas" / self.subset
+        csv_path = directory / f"{self.subset}.csv"
+        if not csv_path.is_file():
+            raise FileNotFoundError(f"missing OAB CSV: {csv_path}")
+        rows = []
+        with csv_path.open(encoding="utf-8", newline="") as handle:
+            for index, row in enumerate(csv.DictReader(handle)):
+                if index % self.num_shards != self.shard_id:
+                    continue
+                audio_name = row["audio_filename"]
+                wav = directory / "audios" / audio_name
+                if not wav.is_file():
+                    raise FileNotFoundError(f"OAB {self.subset} row {index}: missing {wav}")
+                rows.append({"WavPath": str(wav), "Answer": answers(row),
+                             "QuestionText": row[question_col], "audio_filename": audio_name,
+                             "oab_subset": self.subset, "oab_row_id": index})
+                if limit and len(rows) >= limit:
+                    break
+        return rows
