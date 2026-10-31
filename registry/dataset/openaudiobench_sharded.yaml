@@ -4,24 +4,24 @@
 # 2-way shards
 oab-llama-questions-s2t-sh0of2:
   class: audio_evals.dataset.openaudiobench.ShardedOpenAudioBenchQA
-  args: {root: "${OAB_ROOT}", subset: llama_questions, default_task: loose-aqa, ref_col: Answer, shard_id: 0, num_shards: 2}
+  args: {root: /home/jensen/InteractModel/IntelliGen/shared_folder/datasets/slm_evaluation_dataset/QAbench/OpenAudioBench, subset: llama_questions, default_task: loose-aqa, ref_col: Answer, shard_id: 0, num_shards: 2}
 oab-llama-questions-s2t-sh1of2:
   class: audio_evals.dataset.openaudiobench.ShardedOpenAudioBenchQA
-  args: {root: "${OAB_ROOT}", subset: llama_questions, default_task: loose-aqa, ref_col: Answer, shard_id: 1, num_shards: 2}
+  args: {root: /home/jensen/InteractModel/IntelliGen/shared_folder/datasets/slm_evaluation_dataset/QAbench/OpenAudioBench, subset: llama_questions, default_task: loose-aqa, ref_col: Answer, shard_id: 1, num_shards: 2}
 
 oab-triviaqa-s2t-sh0of2:
   class: audio_evals.dataset.openaudiobench.ShardedOpenAudioBenchQA
-  args: {root: "${OAB_ROOT}", subset: trivia_qa, default_task: loose-aqa, ref_col: Answer, shard_id: 0, num_shards: 2}
+  args: {root: /home/jensen/InteractModel/IntelliGen/shared_folder/datasets/slm_evaluation_dataset/QAbench/OpenAudioBench, subset: trivia_qa, default_task: loose-aqa, ref_col: Answer, shard_id: 0, num_shards: 2}
 oab-triviaqa-s2t-sh1of2:
   class: audio_evals.dataset.openaudiobench.ShardedOpenAudioBenchQA
-  args: {root: "${OAB_ROOT}", subset: trivia_qa, default_task: loose-aqa, ref_col: Answer, shard_id: 1, num_shards: 2}
+  args: {root: /home/jensen/InteractModel/IntelliGen/shared_folder/datasets/slm_evaluation_dataset/QAbench/OpenAudioBench, subset: trivia_qa, default_task: loose-aqa, ref_col: Answer, shard_id: 1, num_shards: 2}
 
 oab-web-questions-s2t-sh0of2:
   class: audio_evals.dataset.openaudiobench.ShardedOpenAudioBenchQA
-  args: {root: "${OAB_ROOT}", subset: web_questions, default_task: loose-aqa, ref_col: Answer, shard_id: 0, num_shards: 2}
+  args: {root: /home/jensen/InteractModel/IntelliGen/shared_folder/datasets/slm_evaluation_dataset/QAbench/OpenAudioBench, subset: web_questions, default_task: loose-aqa, ref_col: Answer, shard_id: 0, num_shards: 2}
 oab-web-questions-s2t-sh1of2:
   class: audio_evals.dataset.openaudiobench.ShardedOpenAudioBenchQA
-  args: {root: "${OAB_ROOT}", subset: web_questions, default_task: loose-aqa, ref_col: Answer, shard_id: 1, num_shards: 2}
+  args: {root: /home/jensen/InteractModel/IntelliGen/shared_folder/datasets/slm_evaluation_dataset/QAbench/OpenAudioBench, subset: web_questions, default_task: loose-aqa, ref_col: Answer, shard_id: 1, num_shards: 2}
 
 
 # 4-way shards
@@ -63,4 +63,3 @@ oab-web-questions-s2t-sh2of4:
 oab-web-questions-s2t-sh3of4:
   class: audio_evals.dataset.openaudiobench.ShardedOpenAudioBenchQA
   args: {root: "${OAB_ROOT}", subset: web_questions, default_task: loose-aqa, ref_col: Answer, shard_id: 3, num_shards: 4}
-
