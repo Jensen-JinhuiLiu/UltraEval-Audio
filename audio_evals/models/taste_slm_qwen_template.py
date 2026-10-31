@@ -6,6 +6,7 @@ import os
 import sys
 import threading
 import time
+import tempfile
 from typing import Any
 
 from audio_evals.base import PromptStruct
@@ -13,6 +14,13 @@ from audio_evals.models.model import OfflineModel
 
 ADAPTER_VERSION = "uea_taste_slm_qwen_template_v1"
 _BUILD_LOCK = threading.Lock()
+
+
+def _as_bool(value, name):
+    if isinstance(value, bool): return value
+    if str(value).lower() in {"1", "true", "yes", "on"}: return True
+    if str(value).lower() in {"0", "false", "no", "off"}: return False
+    raise ValueError(f"{name} must be boolean, got {value!r}")
 
 
 def _audio_path(prompt: PromptStruct) -> str:
@@ -32,6 +40,7 @@ class QwenTemplateTasteSLM(OfflineModel):
         self.gpu_id = gpu_id
         self.overrides = overrides
         self._models = self._cfg = self._events = self._events_by_audio = None
+        self._audio_decoder = None
         self._lock = threading.Lock()
 
     def _build(self):
@@ -83,6 +92,12 @@ class QwenTemplateTasteSLM(OfflineModel):
                 raise ValueError("no user events loaded")
             self._cfg, self._events, self._events_by_audio = cfg, events, events_by_audio
 
+    def _build_audio_decoder(self):
+        if self._audio_decoder is None:
+            from turnbased_eval.qwen_template_eval import load_audio_decoder
+            self._audio_decoder = load_audio_decoder(self._cfg["taste_s_tokenizer_dir"], self._cfg["device"])
+        return self._audio_decoder
+
     def _inference(self, prompt: PromptStruct, **kwargs: Any) -> str:
         audio_name = os.path.basename(_audio_path(prompt))
         with self._lock:
@@ -99,8 +114,47 @@ class QwenTemplateTasteSLM(OfflineModel):
             out = generate(self._models, event,
                            input_mode=self._cfg.get("input_mode", "asr_taste"),
                            max_new_tokens=int(self._cfg.get("max_new_tokens", 128)))
+            synthesize_audio = _as_bool(self._cfg.get("synthesize_audio", False), "synthesize_audio")
+            audio_path_out = None
+            audio_meta = None
+            if synthesize_audio:
+                artifact_dir = self._cfg.get("artifact_dir")
+                if not artifact_dir:
+                    raise ValueError("artifact_dir is required when synthesize_audio=true")
+                os.makedirs(artifact_dir, exist_ok=True)
+                run_dir = tempfile.mkdtemp(prefix=f"qwen_template_{sample_id}_", dir=artifact_dir)
+                if not out["text_ids"] or len(out["text_ids"]) != len(out["taste"]):
+                    raise ValueError("generated text IDs and TASTE codes must be non-empty and token aligned")
+                import numpy as np
+                import soundfile as sf
+                from turnbased_eval.decode_audio import decode_one
+                decoder_model, decoder_config, _ = self._build_audio_decoder()
+                speaker_path = str(self._cfg.get("speaker_embedding_npy", "") or "")
+                speaker = np.load(speaker_path) if speaker_path else np.zeros(192, np.float32)
+                wav, sample_rate, n_units, decoder_stats = decode_one(
+                    decoder_model, decoder_config, out["text_ids"], out["taste"], speaker,
+                    self._cfg["device"], int(self._cfg.get("unit_top_k", 25)),
+                    float(self._cfg.get("unit_top_p", .8)), float(self._cfg.get("unit_temperature", 1.0)),
+                    str(self._cfg.get("unit_decoder_mode", "non_streaming")),
+                    int(self._cfg.get("max_unit_text_ratio", 25)))
+                output_rate = int(self._cfg.get("output_sample_rate", sample_rate))
+                if output_rate != sample_rate:
+                    import librosa
+                    wav = librosa.resample(wav, orig_sr=sample_rate, target_sr=output_rate)
+                audio_path_out = os.path.join(run_dir, "agent_generated.wav")
+                sf.write(audio_path_out, wav, output_rate)
+                with open(os.path.join(run_dir, "generation.json"), "w", encoding="utf-8") as handle:
+                    json.dump(out, handle, ensure_ascii=False, indent=2)
+                audio_meta = {"path": audio_path_out, "sample_rate": output_rate,
+                              "native_sample_rate": sample_rate, "n_unit_tokens": int(n_units),
+                              "decoder": decoder_stats, "speaker_embedding": speaker_path or "zero_192d_generic"}
+                with open(os.path.join(run_dir, "result.json"), "w", encoding="utf-8") as handle:
+                    json.dump({"sample_id": sample_id, "input_mode": out["input_mode"],
+                               "predicted_text": out["text"], "audio": audio_meta},
+                              handle, ensure_ascii=False, indent=2)
         return json.dumps({"text": out["text"], "status": "ok", "sample_id": sample_id,
                            "adapter_version": ADAPTER_VERSION, "finish_reason": out["finish_reason"],
                            "input_mode": out["input_mode"], "prompt_length": out["prompt_length"],
                            "elapsed_sec": round(time.perf_counter() - started, 4),
-                           "audio_filename": event.get("audio_filename", audio_name)}, ensure_ascii=False)
+                           "audio_filename": event.get("audio_filename", audio_name),
+                           "audio": audio_path_out, "audio_synthesis": audio_meta}, ensure_ascii=False)
