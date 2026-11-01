@@ -6,7 +6,8 @@ import os
 import sys
 import threading
 import time
-import tempfile
+import re
+from pathlib import Path
 from typing import Any
 
 from audio_evals.base import PromptStruct
@@ -122,7 +123,13 @@ class QwenTemplateTasteSLM(OfflineModel):
                 if not artifact_dir:
                     raise ValueError("artifact_dir is required when synthesize_audio=true")
                 os.makedirs(artifact_dir, exist_ok=True)
-                run_dir = tempfile.mkdtemp(prefix=f"qwen_template_{sample_id}_", dir=artifact_dir)
+                source_audio = str(event.get("audio_filename") or audio_name)
+                audio_filename = Path(os.path.basename(source_audio)).name
+                artifact_name = re.sub(r"[^A-Za-z0-9._-]+", "_", audio_filename).strip("._-")
+                if not artifact_name:
+                    raise ValueError(f"cannot derive a safe artifact directory from {source_audio!r}")
+                run_dir = os.path.join(artifact_dir, artifact_name)
+                os.makedirs(run_dir, exist_ok=True)
                 if not out["text_ids"] or len(out["text_ids"]) != len(out["taste"]):
                     raise ValueError("generated text IDs and TASTE codes must be non-empty and token aligned")
                 import numpy as np
