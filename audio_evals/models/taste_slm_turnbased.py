@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import tempfile
 import sys
 import threading
@@ -199,7 +200,13 @@ class TurnBasedTasteSLM(OfflineModel):
                 if synthesize_audio:
                     if artifact_dir:
                         os.makedirs(artifact_dir, exist_ok=True)
-                    run_dir = tempfile.mkdtemp(prefix=f"taste_tb_{sample_id}_", dir=artifact_dir or None)
+                        audio_name = re.sub(r"[^A-Za-z0-9._-]+", "_", os.path.basename(audio_path)).strip("._-")
+                        if not audio_name:
+                            raise ValueError(f"cannot derive an artifact directory from source audio {audio_path!r}")
+                        run_dir = os.path.join(artifact_dir, audio_name)
+                        os.makedirs(run_dir, exist_ok=True)
+                    else:
+                        run_dir = tempfile.mkdtemp(prefix=f"taste_tb_{sample_id}_")
                     cleanup = None
                 else:
                     cleanup = tempfile.TemporaryDirectory(prefix=f"taste_tb_{sample_id}_")
