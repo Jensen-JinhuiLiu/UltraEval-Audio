@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import re
 import select
 from typing import Dict
 
@@ -9,6 +10,21 @@ from audio_evals.models.model import OfflineModel
 from audio_evals.constants import DEFAULT_MODEL_PATH
 
 logger = logging.getLogger(__name__)
+
+
+_STDERR_ERROR_MARKER = re.compile(
+    r"^(?:ERROR|CRITICAL|FATAL)\s*:|^Traceback \(most recent call last\):|"
+    r"\b(?:[A-Za-z_][\w.]*Error|[A-Za-z_][\w.]*Exception):|"
+    r"\bCUDA error\b",
+    re.IGNORECASE,
+)
+
+
+def _log_stderr_error_only(line: str) -> None:
+    """Ignore routine child-process stderr; report only lines that indicate failure."""
+    line = line.strip()
+    if line and _STDERR_ERROR_MARKER.search(line):
+        logger.error("Process stderr: %s", line)
 
 
 from audio_evals.isolate import isolated
@@ -79,8 +95,7 @@ class WhisperModel(OfflineModel):
                             logger.info(result)
                     elif stream == self.process.stderr:
                         err = self.process.stderr.readline().strip()
-                        if err:
-                            logger.error(f"Process stderr: {err}")
+                        _log_stderr_error_only(err)
             except BlockingIOError as e:
                 logger.error(f"BlockingIOError occurred: {str(e)}")
 
@@ -150,8 +165,7 @@ class SeedTTSWhisperModel(OfflineModel):
                             logger.info(result)
                     elif stream == self.process.stderr:
                         err = self.process.stderr.readline().strip()
-                        if err:
-                            logger.error(f"Process stderr: {err}")
+                        _log_stderr_error_only(err)
             except BlockingIOError as e:
                 logger.error(f"BlockingIOError occurred: {str(e)}")
 
@@ -217,7 +231,6 @@ class CV3WhisperModel(OfflineModel):
                             logger.info(result)
                     elif stream == self.process.stderr:
                         err = self.process.stderr.readline().strip()
-                        if err:
-                            logger.error(f"Process stderr: {err}")
+                        _log_stderr_error_only(err)
             except BlockingIOError as e:
                 logger.error(f"BlockingIOError occurred: {str(e)}")
