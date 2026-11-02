@@ -22,7 +22,7 @@ from audio_evals.base import PromptStruct
 from audio_evals.models.model import OfflineModel
 
 logger = logging.getLogger(__name__)
-ADAPTER_VERSION = "uea_taste_slm_turnbased_adapter_v5_oab_cached_user_events"
+ADAPTER_VERSION = "uea_taste_slm_turnbased_adapter_v6_profile_decoder_mode"
 _BUILD_LOCK = threading.Lock()
 
 
@@ -89,9 +89,18 @@ class TurnBasedTasteSLM(OfflineModel):
             raise ValueError(f"{self.config_path}: expected adapter 'taste_s_turnbased'")
         cfg = dict(raw["config"])
         for key, value in list(cfg.items()):
-            if key.endswith(("_dir", "_path")) and isinstance(value, str):
-                cfg[key] = os.path.abspath(os.path.expandvars(value))
+            if isinstance(value, str):
+                cfg[key] = os.path.expandvars(value)
+            if key.endswith(("_dir", "_path")) and isinstance(cfg[key], str):
+                cfg[key] = os.path.abspath(cfg[key])
         cfg.update(self.overrides)
+        if cfg.get("synthesize_audio", False):
+            decoder_mode = str(cfg.get("unit_decoder_mode", "")).strip()
+            if decoder_mode not in {"non_streaming", "interleaved"}:
+                raise ValueError(
+                    "S2S config must resolve unit_decoder_mode to 'non_streaming' "
+                    f"or 'interleaved', got {decoder_mode!r}"
+                )
         if self.gpu_id is not None:
             cfg["device"] = _local_cuda_device(self.gpu_id)
 
@@ -223,6 +232,9 @@ class TurnBasedTasteSLM(OfflineModel):
                         unit_top_k=int(cfg.get("unit_top_k", 25)),
                         unit_top_p=float(cfg.get("unit_top_p", 0.8)),
                         unit_temperature=float(cfg.get("unit_temperature", 1.0)),
+                        unit_decoder_mode=cfg.get("unit_decoder_mode"),
+                        max_unit_text_ratio=int(cfg.get("max_unit_text_ratio", 25)),
+                        speaker_embedding_npy=cfg.get("speaker_embedding_npy") or None,
                         gap_seconds=float(cfg.get("dialogue_gap_seconds", 0.5)),
                         output_sample_rate=int(cfg.get("output_sample_rate", 24000)),
                         skip_audio=not synthesize_audio,
@@ -276,7 +288,7 @@ class TurnBasedTasteSLM(OfflineModel):
                 "path": audio_path_out, "sample_rate": int(cfg.get("output_sample_rate", 24000)),
                 "native_sample_rate": self._last_result["audio"]["native_vocoder_sample_rate"],
                 "n_unit_tokens": self._last_result["audio"]["n_unit_tokens"],
-                "voice": "zero_192d_generic", "generation_dir": run_dir,
+                "voice": cfg.get("speaker_embedding_npy") or "zero_192d_generic", "generation_dir": run_dir,
                 "dialogue_path": os.path.join(run_dir, "dialogue_predicted.wav"),
             })
         return json.dumps(out, ensure_ascii=False)
