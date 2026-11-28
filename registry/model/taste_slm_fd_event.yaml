@@ -1,0 +1,10 @@
+# ADDED BY US -- event-sequence full-duplex TASTE-S SLM (INV-013). Runtime paths come from the
+# launcher (full_duplex_eval/run_fd_event_oab.sh). Paired S2S generates once; S2T replays it.
+taste-slm-fd-event-s2s:
+  class: audio_evals.models.taste_slm_fd_event.FullDuplexEventTasteSLM
+  args:
+    config_path: ${FD_EVENT_EVAL_DIR}/configs/fd_event_oab_s2s.yaml
+taste-slm-fd-event:
+  class: audio_evals.models.taste_slm_fd_event.FullDuplexEventTasteSLM
+  args:
+    config_path: ${FD_EVENT_EVAL_DIR}/configs/fd_event_oab_s2t.yaml
