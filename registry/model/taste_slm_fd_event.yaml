@@ -8,3 +8,12 @@ taste-slm-fd-event:
   class: audio_evals.models.taste_slm_fd_event.FullDuplexEventTasteSLM
   args:
     config_path: ${FD_EVENT_EVAL_DIR}/configs/fd_event_oab_s2t.yaml
+# Two-setting S2T protocol (2026-11-30, plans/fullduplex_turn_end_spk.md): no audio.
+taste-slm-fd-event-knowledge:
+  class: audio_evals.models.taste_slm_fd_event.FullDuplexEventTasteSLM
+  args:
+    config_path: ${FD_EVENT_EVAL_DIR}/configs/fd_event_oab_s2t_knowledge.yaml
+taste-slm-fd-event-deploy:
+  class: audio_evals.models.taste_slm_fd_event.FullDuplexEventTasteSLM
+  args:
+    config_path: ${FD_EVENT_EVAL_DIR}/configs/fd_event_oab_s2t_deploy.yaml

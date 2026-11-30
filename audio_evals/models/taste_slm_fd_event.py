@@ -10,9 +10,11 @@ Input: the benchmark audio identifies the sample; the model input is its precomp
 commit units encoded with MODEL-TOK-015), looked up by audio file name and checked against
 ``TASTE_USER_EVENTS_DATASET``. No benchmark text reaches the model.
 
-Protocol (researcher decision 2026-11-28): the whole question is fed; speak-head firings inside it
-are logged only; after it, ``<sil>`` ticks until p(speak) > 0.5 or 10 ticks, then ``<spk>`` is
-forced; greedy answer up to 80 words. Output is a JSON string with ``text`` (S2T) and, for the
+Protocol: ``turn_mode`` from the config. ``logged`` (researcher decision 2026-11-28, EVAL-SLM-135/136):
+the whole question is fed; speak-head firings inside it are logged only; after it, ``<sil>`` ticks
+until p(speak) > 0.5 or 10 ticks, then ``<spk>`` is forced; greedy answer up to 80 words.
+``knowledge`` (setting 1, 2026-11-30): ``<spk>`` right after the question. ``deploy`` (setting 2):
+the first firing anywhere starts the answer there. Output is a JSON string with ``text`` (S2T) and, for the
 S2S profile, ``audio`` (the agent answer alone).
 """
 from __future__ import annotations
@@ -32,7 +34,7 @@ from audio_evals.models.model import OfflineModel
 from audio_evals.models.taste_slm_turnbased import _audio_path_from_prompt, _local_cuda_device
 
 logger = logging.getLogger(__name__)
-ADAPTER_VERSION = "uea_taste_slm_fd_event_adapter_v1"
+ADAPTER_VERSION = "uea_taste_slm_fd_event_adapter_v2"   # v2: turn_mode (knowledge / deploy)
 _BUILD_LOCK = threading.Lock()
 
 
@@ -129,7 +131,8 @@ class FullDuplexEventTasteSLM(OfflineModel):
                     gen_kwargs={"max_ticks": int(cfg.get("max_ticks", 10)),
                                 "spk_logit_threshold": float(cfg.get("spk_logit_threshold", 0.0)),
                                 "max_words": int(cfg.get("max_words", 80)), "greedy": bool(cfg.get("greedy", True)),
-                                "eob_logit_bias": float(cfg.get("eob_logit_bias", 0.0))},
+                                "eob_logit_bias": float(cfg.get("eob_logit_bias", 0.0)),
+                                "turn_mode": str(cfg.get("turn_mode", "logged"))},
                     audio_kwargs={"unit_decoder_mode": cfg.get("unit_decoder_mode", "interleaved"),
                                   "top_k": int(cfg.get("unit_top_k", 25)), "top_p": float(cfg.get("unit_top_p", 0.8)),
                                   "temperature": float(cfg.get("unit_temperature", 1.0)),
