@@ -17,3 +17,15 @@ taste-slm-fd-event-deploy:
   class: audio_evals.models.taste_slm_fd_event.FullDuplexEventTasteSLM
   args:
     config_path: ${FD_EVENT_EVAL_DIR}/configs/fd_event_oab_s2t_deploy.yaml
+taste-slm-fd-event-deploy-late:
+  class: audio_evals.models.taste_slm_fd_event.FullDuplexEventTasteSLM
+  args:
+    config_path: ${FD_EVENT_EVAL_DIR}/configs/fd_event_oab_s2t_deploy_late.yaml
+taste-slm-fd-event-deploy-all:
+  class: audio_evals.models.taste_slm_fd_event.FullDuplexEventTasteSLM
+  args:
+    config_path: ${FD_EVENT_EVAL_DIR}/configs/fd_event_oab_s2t_deploy_all.yaml
+taste-slm-fd-event-knowledge-all:
+  class: audio_evals.models.taste_slm_fd_event.FullDuplexEventTasteSLM
+  args:
+    config_path: ${FD_EVENT_EVAL_DIR}/configs/fd_event_oab_s2t_knowledge_all.yaml

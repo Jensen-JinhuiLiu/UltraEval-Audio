@@ -34,7 +34,7 @@ from audio_evals.models.model import OfflineModel
 from audio_evals.models.taste_slm_turnbased import _audio_path_from_prompt, _local_cuda_device
 
 logger = logging.getLogger(__name__)
-ADAPTER_VERSION = "uea_taste_slm_fd_event_adapter_v2"   # v2: turn_mode (knowledge / deploy)
+ADAPTER_VERSION = "uea_taste_slm_fd_event_adapter_v3"   # v2: turn_mode (knowledge / deploy); v3: user_punct
 _BUILD_LOCK = threading.Lock()
 
 
@@ -132,7 +132,8 @@ class FullDuplexEventTasteSLM(OfflineModel):
                                 "spk_logit_threshold": float(cfg.get("spk_logit_threshold", 0.0)),
                                 "max_words": int(cfg.get("max_words", 80)), "greedy": bool(cfg.get("greedy", True)),
                                 "eob_logit_bias": float(cfg.get("eob_logit_bias", 0.0)),
-                                "turn_mode": str(cfg.get("turn_mode", "logged"))},
+                                "turn_mode": str(cfg.get("turn_mode", "logged")),
+                                "user_punct": str(cfg.get("user_punct", "keep"))},
                     audio_kwargs={"unit_decoder_mode": cfg.get("unit_decoder_mode", "interleaved"),
                                   "top_k": int(cfg.get("unit_top_k", 25)), "top_p": float(cfg.get("unit_top_p", 0.8)),
                                   "temperature": float(cfg.get("unit_temperature", 1.0)),
